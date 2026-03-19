@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RKMOTO - Strefa motoryzacji</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        gold: '#DBAF0D', 
+        goldhover: '#b5900b',
+        anthracite: '#1C1C1E', 
+        anthracite_light: '#2C2C2E', 
+        paper: '#EDEDED', 
+        paper_card: '#FFFFFF',
+        paper_dark: '#C4C4C4',
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'], 
+        display: ['Oswald', 'sans-serif'], 
+      }
+    }
+  }
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Oswald:wght@700&display=swap');
+
+:root {
+  --anthracite: #1C1C1E;
+  --paper: #EDEDED;
+  --gold: #DBAF0D;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  transition: background-color 0.3s, color 0.3s;
+  background-color: var(--paper) !important; 
+  color: #111827 !important;
+  margin: 0;
+}
+
+html.dark body {
+  background-color: var(--anthracite) !important; 
+  color: #f3f4f6 !important;
+}
+
+h1 { font-weight: 900; line-height: 1.1; font-family: 'Oswald', sans-serif; } 
+nav { width: 100%; border-bottom: 1px solid rgba(0,0,0,0.1); }
+
+html.font-large {
+  font-size: 115%;
+}
+
+/* Ukrywanie spinnerów (strzałek) w inputach number */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent; 
+}
+::-webkit-scrollbar-thumb {
+  background: #DBAF0D; 
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5900b; 
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.4);
+}
+.dark .glass-panel {
+  background: rgba(44, 44, 46, 0.8); 
+  border: 1px solid rgba(219, 175, 13, 0.15); 
+}
+
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+}
+</style>
+
+
+
+<script>
+// VERCEL MOCK API
+const originalFetch = window.fetch;
+window.fetch = async function(url, options) {
+  if (typeof url === 'string' && url.startsWith('/api/')) {
+    console.log('Mocking request to:', url);
+    
+    if (url.includes('/api/catalog/brands')) {
+      return new Response(JSON.stringify([{brand: 'Audi'}, {brand: 'BMW'}, {brand: 'Mercedes-Benz'}, {brand: 'Porsche'}, {brand: 'Tesla'}, {brand: 'Ford'}]), {status: 200});
+    }
+    if (url.includes('/api/catalog/models')) {
+      return new Response(JSON.stringify([{model: 'M4'}, {model: 'RS6'}, {model: '911'}, {model: 'Model 3'}, {model: 'Mustang GT'}]), {status: 200});
+    }
+    if (url.includes('/api/listings/hero')) {
+      return new Response(JSON.stringify([
+        { brand: 'McLaren', model: '720S', price: 1250000, year: 2022, engine_capacity: 4000, image_url: 'https://images.unsplash.com/photo-1614200187524-dc411b872c0c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80' },
+        { brand: 'Bentley', model: 'Continental GT', price: 980000, year: 2023, engine_capacity: 6000, image_url: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80' },
+        { brand: 'Lamborghini', model: 'Urus', price: 1450000, year: 2021, engine_capacity: 4000, image_url: 'https://images.unsplash.com/photo-1621689725619-2101655b8537?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80' }
+      ]), {status: 200});
+    }
+    
+    const mockListings = [
+      { id: 1, brand: 'Audi', model: 'RS6 Avant', price: 520000, year: 2021, engine_capacity: 4000, body_type: 'Kombi', image_url: 'https://images.unsplash.com/photo-1603584173870-7b2310bf3361?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', featured_until: '2099-01-01T00:00:00Z', created_at: '2023-01-01T00:00:00Z', mileage: 45000, fuel_type: 'Benzyna', power: 600, description: 'Perfekcyjny stan, pierwszy właściciel.', phone: '500 100 200' },
+      { id: 2, brand: 'BMW', model: 'M4 Comp.', price: 410000, year: 2020, engine_capacity: 3000, body_type: 'Coupe', image_url: 'https://images.unsplash.com/photo-1555215695-3004980adade?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 32000, fuel_type: 'Benzyna', power: 510, description: 'Salon Polska. Bezwypadkowy.', phone: '600 200 300' },
+      { id: 3, brand: 'Tesla', model: 'Model 3', price: 189000, year: 2022, engine_capacity: 0, body_type: 'Sedan', image_url: 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 12000, fuel_type: 'Elektryczny', power: 450, description: 'Wersja Long Range.', phone: '700 300 400' },
+      { id: 4, brand: 'Ford', model: 'Mustang GT', price: 235000, year: 2019, engine_capacity: 5000, body_type: 'Coupe', image_url: 'https://images.unsplash.com/photo-1616422285623-13ff0162193c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 88000, fuel_type: 'Benzyna', power: 450, description: 'Piękne brzmienie V8.', phone: '800 400 500' },
+      { id: 5, brand: 'Porsche', model: '911 Carrera', price: 650000, year: 2021, engine_capacity: 3000, body_type: 'Coupe', image_url: 'https://images.unsplash.com/photo-1503376760367-1594d232c918?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-02-01T00:00:00Z', mileage: 15000, fuel_type: 'Benzyna', power: 385, description: 'Klasyk. Niezawodny i szybki.', phone: '900 500 600' },
+      { id: 6, brand: 'Mercedes-Benz', model: 'G63 AMG', price: 950000, year: 2022, engine_capacity: 4000, body_type: 'SUV', image_url: 'https://images.unsplash.com/photo-1520031441872-265e4ff70366?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-03-01T00:00:00Z', mileage: 25000, fuel_type: 'Benzyna', power: 585, description: 'Gelenda, absolutny top.', phone: '500 600 700' }
+    ];
+
+    if (url.includes('/api/favorites')) {
+      if (options && options.method === 'POST') return new Response(JSON.stringify({ message: "Dodano" }), {status: 200});
+      if (options && options.method === 'DELETE') return new Response(JSON.stringify({ message: "Usunięto" }), {status: 200});
+      // Zwracamy kilka pokazowych aut do ulubionych
+      return new Response(JSON.stringify([mockListings[1], mockListings[4], mockListings[5]]), {status: 200});
+    }
+
+    const matchId = url.match(/\/api\/listings\/(\d+)/);
+    if (matchId && !url.includes('search') && !url.includes('featured') && !url.includes('hero')) {
+      const id = parseInt(matchId[1], 10);
+      const listing = mockListings.find(l => l.id === id);
+      if (listing) {
+        return new Response(JSON.stringify(listing), {status: 200});
+      } else {
+        return new Response(JSON.stringify({ message: 'Not found' }), {status: 404});
+      }
+    }
+
+    if (url.includes('/api/listings/featured') || url.includes('/api/listings/search') || url.includes('/api/listings') || url.includes('/api/user/listings')) {
+      return new Response(JSON.stringify(mockListings), {status: 200});
+    }
+    if (url.includes('/api/chat')) {
+      return new Response(JSON.stringify({ text: "Witaj! Jestem wirtualnym doradcą (wersja demonstracyjna). W czym mogę pomóc?" }), {status: 200});
+    }
+    
+    return new Response(JSON.stringify({ message: "Mock success" }), {status: 200});
+  }
+  return originalFetch(url, options);
+};
+localStorage.setItem('rk_token', 'mock_token_for_demo');
+</script>
+
+</head>
+<body class="bg-paper text-gray-900 dark:bg-anthracite dark:text-gray-100 flex flex-col min-h-screen selection:bg-gold selection:text-white">
+
+<!-- NAVIGATION -->
+<nav class="sticky top-0 z-50 bg-paper_card/90 dark:bg-anthracite/90 backdrop-blur-md border-b border-gray-300 dark:border-gray-800 transition-colors duration-300">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex justify-between h-20 items-center">
+<div class="flex items-center">
+<a href="index.html" class="flex items-center gap-3 group">
+<div class="w-10 h-10 bg-gold text-anthracite flex items-center justify-center rounded-sm transform group-hover:rotate-12 transition">
+<i class="fa-solid fa-crown text-xl"></i>
+</div>
+<div class="flex flex-col leading-none">
+<span class="text-gold text-2xl tracking-tighter uppercase font-display">RK<span class="font-black text-2xl tracking-tighter uppercase font-display text-anthracite dark:text-white">Moto</span></span>
+<span class="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400">Strefa motoryzacji</span>
+</div>
+</a>
+</div>
+
+<div class="hidden md:flex items-center space-x-6">
+<a href="listings.html" class="text-gray-600 dark:text-gray-300 hover:text-gold transition font-semibold text-sm tracking-wide">
+LISTA OGŁOSZEŃ
+</a>
+<a href="dashboard.html?tab=favorites" class="text-gray-600 dark:text-gray-300 hover:text-gold transition font-semibold text-sm tracking-wide">
+OBSERWOWANE <span class="text-gold text-xs ml-1" id="nav-fav-count">0</span>
+</a>
+<a href="login.html" class="text-gray-600 dark:text-gray-300 hover:text-gold transition font-semibold text-sm tracking-wide">
+LOGOWANIE
+</a>
+<a href="dashboard.html?tab=add-listing" class="bg-gold hover:bg-goldhover text-anthracite px-6 py-3 rounded-sm text-sm font-bold uppercase tracking-wider shadow-[0_0_15px_rgba(219,175,13,0.3)] transition transform hover:scale-105">
+<i class="fa-solid fa-plus mr-2"></i> dodaj ogłoszenie
+</a>
+<div class="h-8 w-px bg-gray-300 dark:bg-gray-700 mx-2"></div>
+<div class="flex items-center gap-3">
+<button id="theme-toggle" aria-label="Przełącz motyw" class="w-10 h-10 border border-gray-300 dark:border-gray-700 rounded-sm flex items-center justify-center hover:border-gold dark:hover:border-gold transition text-gray-600 dark:text-gold">
+<i class="fa-solid fa-moon text-lg dark:hidden"></i>
+<i class="fa-solid fa-sun text-lg hidden dark:block"></i>
+</button>
+<button id="font-toggle" aria-label="Zmień rozmiar czcionki" class="w-10 h-10 border border-gray-300 dark:border-gray-700 rounded-sm flex items-center justify-center hover:border-gold dark:hover:border-gold transition font-serif font-bold text-lg">
+Aa
+</button>
+</div>
+</div>
+
+<div class="flex items-center md:hidden gap-4">
+<button id="theme-toggle-mobile" class="text-gray-600 dark:text-gold"><i class="fa-solid fa-moon text-xl dark:hidden"></i><i class="fa-solid fa-sun text-xl hidden dark:block"></i></button>
+<button id="font-toggle-mobile" class="text-gray-600 dark:text-gold font-bold text-lg">Aa</button>
+<button id="mobile-menu-btn" class="p-2 text-gray-800 dark:text-white">
+<i class="fa-solid fa-bars-staggered text-2xl"></i>
+</button>
+</div>
+</div>
+</div>
+
+<div id="mobile-menu" class="hidden md:hidden bg-paper dark:bg-anthracite border-t border-gray-200 dark:border-gray-800">
+<div class="p-4 space-y-3">
+<a href="listings.html" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light">Lista ogłoszeń</a>
+<a href="dashboard.html?tab=favorites" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light">Obserwowane</a>
+<a href="login.html" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light">Zaloguj się</a>
+<a href="dashboard.html?tab=add-listing" class="block p-3 bg-gold text-anthracite font-bold text-center mt-4">DODAJ OGŁOSZENIE</a>
+</div>
+</div>
+</nav>
+
+<!-- HERO SECTION - PEŁNA SZEROKOŚĆ EKRANU -->
+<div class="relative w-full min-h-[600px] lg:min-h-[750px] bg-cover bg-center flex items-center" style="background-image: url('background.jpg');">
+<!-- Dynamiczny gradient (ciemniejszy przy tekście) -->
+<div class="absolute inset-0 bg-gradient-to-r from-paper/95 via-paper/50 to-transparent dark:from-anthracite/95 dark:via-anthracite/60 dark:to-transparent pointer-events-none"></div>
+
+<div class="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-20 relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-12">
+
+<!-- Tekst i Karuzela Ofert Dnia -->
+<div class="lg:col-span-5 flex flex-col gap-8">
+<h1 class="text-5xl md:text-7xl font-black text-gray-900 dark:text-white leading-tight font-display drop-shadow-sm">
+TWOJA OFERTA, <br/>
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-gold to-yellow-500">NASZA PASJA</span>
+</h1>
+
+<!-- OFERTA DNIA - CAROUSEL -->
+<div class="relative w-full overflow-hidden rounded-sm shadow-2xl border-l-4 border-gold group flex-grow flex flex-col">
+<div class="absolute top-0 left-0 bg-gold text-anthracite text-[10px] font-black uppercase px-3 py-1 z-20 tracking-widest">
+Oferta Dnia <i class="fa-solid fa-bolt ml-1"></i>
+</div>
+
+<!-- Strzałki Nawigacyjne (NOWOŚĆ) -->
+<button id="prev-slide-btn" class="absolute top-1/2 left-4 -translate-y-1/2 bg-anthracite/50 hover:bg-gold text-white hover:text-anthracite w-10 h-10 flex items-center justify-center rounded-sm transition z-30 backdrop-blur-sm border border-white/10 opacity-0 group-hover:opacity-100 duration-300">
+<i class="fa-solid fa-chevron-left"></i>
+</button>
+<button id="next-slide-btn" class="absolute top-1/2 right-4 -translate-y-1/2 bg-anthracite/50 hover:bg-gold text-white hover:text-anthracite w-10 h-10 flex items-center justify-center rounded-sm transition z-30 backdrop-blur-sm border border-white/10 opacity-0 group-hover:opacity-100 duration-300">
+<i class="fa-solid fa-chevron-right"></i>
+</button>
+
+<!-- Kontener Slajdów -->
+<div id="hero-carousel-track" class="flex transition-transform duration-700 ease-in-out w-full h-full bg-anthracite_light relative flex-grow">
+
+<!-- Slajd 1 -->
+<div class="w-full h-full flex-shrink-0 relative">
+<img src="https://images.unsplash.com/photo-1614200187524-dc411b872c0c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-700">
+<div class="absolute inset-0 bg-gradient-to-t from-anthracite via-transparent to-transparent"></div>
+<div class="absolute bottom-0 left-0 p-6 w-full">
+<h3 class="text-white font-display font-bold text-2xl uppercase italic">McLaren 720S</h3>
+<div class="flex justify-between items-end mt-2">
+<span class="text-gold font-bold text-xl">1 250 000 PLN</span>
+<span class="text-gray-400 text-xs uppercase tracking-wider">2022 | 4.0 V8</span>
+</div>
+</div>
+</div>
+
+<!-- Slajd 2 -->
+<div class="w-full h-full flex-shrink-0 relative">
+<img src="https://images.unsplash.com/photo-1617788138017-80ad40651399?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-700">
+<div class="absolute inset-0 bg-gradient-to-t from-anthracite via-transparent to-transparent"></div>
+<div class="absolute bottom-0 left-0 p-6 w-full">
+<h3 class="text-white font-display font-bold text-2xl uppercase italic">Bentley Continental GT</h3>
+<div class="flex justify-between items-end mt-2">
+<span class="text-gold font-bold text-xl">980 000 PLN</span>
+<span class="text-gray-400 text-xs uppercase tracking-wider">2023 | W12</span>
+</div>
+</div>
+</div>
+
+<!-- Slajd 3 -->
+<div class="w-full h-full flex-shrink-0 relative">
+<img src="https://images.unsplash.com/photo-1621689725619-2101655b8537?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" class="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-700">
+<div class="absolute inset-0 bg-gradient-to-t from-anthracite via-transparent to-transparent"></div>
+<div class="absolute bottom-0 left-0 p-6 w-full">
+<h3 class="text-white font-display font-bold text-2xl uppercase italic">Lamborghini Urus</h3>
+<div class="flex justify-between items-end mt-2">
+<span class="text-gold font-bold text-xl">1 450 000 PLN</span>
+<span class="text-gray-400 text-xs uppercase tracking-wider">2021 | 4.0 V8</span>
+</div>
+</div>
+</div>
+
+</div>
+
+<!-- Pasek postępu czasu -->
+<div class="h-1 w-full bg-gray-800 absolute bottom-0 z-30">
+<div id="carousel-progress" class="h-full bg-gold w-0 transition-all duration-[15000ms] ease-linear"></div>
+</div>
+</div>
+
+</div>
+
+<!-- Panel Wyszukiwania -->
+<div class="lg:col-span-7">
+<div class="glass-panel p-8 shadow-2xl border-t-4 border-gold relative">
+<div class="absolute -top-3 left-8 bg-gold text-anthracite text-xs font-bold px-3 py-1 uppercase tracking-wider">Wyszukiwarka</div>
+
+<form class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="space-y-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Marka pojazdu</label>
+<select id="search-brand" class="w-full bg-gray-200/80 dark:bg-anthracite border-0 p-4 text-gray-900 dark:text-white focus:ring-1 focus:ring-gold font-medium outline-none transition-all">
+<option>Wybierz markę</option>
+<option>Audi</option>
+<option>BMW</option>
+<option>Mercedes-AMG</option>
+<option>Porsche</option>
+</select>
+</div>
+<div class="space-y-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Model</label>
+<select id="search-model" class="w-full bg-gray-200/80 dark:bg-anthracite border-0 p-4 text-gray-900 dark:text-white focus:ring-1 focus:ring-gold font-medium outline-none transition-all" disabled>
+<option>Najpierw marka</option>
+</select>
+</div>
+<div class="space-y-2 md:col-span-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Zakres ceny (PLN)</label>
+<div class="grid grid-cols-2 gap-4">
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-4 group focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 uppercase font-bold">Od</span>
+<input id="search-priceFrom" type="number" placeholder="np. 50 000" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-gray-900 dark:text-white font-bold">
+</div>
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-4 group focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 uppercase font-bold">Do</span>
+<input id="search-priceTo" type="number" placeholder="np. 500 000" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-gray-900 dark:text-white font-bold">
+</div>
+</div>
+</div>
+<div class="space-y-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Rok Produkcji</label>
+<select id="search-year" class="w-full bg-gray-200/80 dark:bg-anthracite border-0 p-4 text-gray-900 dark:text-white focus:ring-1 focus:ring-gold font-medium outline-none transition-all">
+<option>Dowolny</option>
+<option>2024</option>
+<option>2023</option>
+<option>2022</option>
+<option>2021</option>
+<option>2020+</option>
+</select>
+</div>
+<div class="space-y-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Typ nadwozia</label>
+<select id="search-body" class="w-full bg-gray-200/80 dark:bg-anthracite border-0 p-4 text-gray-900 dark:text-white focus:ring-1 focus:ring-gold font-medium outline-none transition-all">
+<option>Wszystkie</option>
+<option>SUV</option>
+<option>Sedan</option>
+<option>Coupe</option>
+<option>Kombi</option>
+<option>Cabrio</option>
+</select>
+</div>
+<div class="space-y-2 md:col-span-2">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Pojemność Silnika (cm³)</label>
+<div class="grid grid-cols-2 gap-4">
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-4 group focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 uppercase font-bold">Od</span>
+<input id="search-capacityFrom" type="number" placeholder="np. 2000" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-gray-900 dark:text-white font-bold">
+</div>
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-4 group focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 uppercase font-bold">Do</span>
+<input id="search-capacityTo" type="number" placeholder="np. 6000" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-gray-900 dark:text-white font-bold">
+</div>
+</div>
+</div>
+</form>
+
+<div class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+<button id="search-btn" type="button" class="w-full bg-anthracite dark:bg-gold text-white dark:text-anthracite p-4 font-black uppercase tracking-widest hover:bg-gray-800 dark:hover:bg-goldhover transition duration-300 flex justify-center gap-3 shadow-lg">
+<i class="fa-solid fa-magnifying-glass"></i> Szukaj ofert
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- KATEGORIE -->
+<section class="py-16 bg-white dark:bg-[#161618]">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex justify-between items-end mb-10 border-b border-gray-200 dark:border-gray-800 pb-4">
+<h2 class="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter font-display">
+Wybierz <span class="text-gold">Segment</span>
+</h2>
+<div class="hidden md:flex gap-2">
+<button class="w-10 h-10 border border-gray-300 dark:border-gray-700 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-anthracite transition"><i class="fa-solid fa-arrow-left"></i></button>
+<button class="w-10 h-10 border border-gray-300 dark:border-gray-700 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-anthracite transition"><i class="fa-solid fa-arrow-right"></i></button>
+</div>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+<a href="/listings.html?category=Osobowe" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-car-side text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Osobowe</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+<a href="/listings.html?category=Dostawcze" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-truck-pickup text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Dostawcze</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+<a href="/listings.html?category=Motocykle" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-motorcycle text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Motocykle</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+<a href="/listings.html?category=Ciężarowe" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-truck-monster text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Ciężarowe</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+<a href="/listings.html?category=Rolnicze" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-tractor text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Rolnicze</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+<a href="/listings.html?category=Elektryki" class="group relative h-40 bg-gray-100 dark:bg-anthracite_light overflow-hidden flex flex-col justify-end p-4 transition hover:shadow-lg">
+<div class="absolute top-4 right-4 text-gray-300 dark:text-gray-700 group-hover:text-gold transition duration-300">
+<i class="fa-solid fa-bolt text-4xl transform group-hover:scale-110"></i>
+</div>
+<span class="font-bold text-lg text-gray-900 dark:text-white z-10">Elektryki</span>
+<div class="w-8 h-1 bg-gold mt-2 transform origin-left scale-x-0 group-hover:scale-x-100 transition duration-300"></div>
+</a>
+</div>
+</div>
+</section>
+
+<!-- OFERTY DNIA -->
+<section class="flex-grow bg-paper dark:bg-anthracite py-16">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex flex-col md:flex-row justify-between items-center mb-12">
+<h2 class="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter font-display">
+Oferty <span class="bg-gold text-anthracite px-2">wyróżnione</span>
+</h2>
+<a href="listings.html" class="group text-sm font-bold uppercase tracking-widest text-gray-600 dark:text-gray-400 hover:text-gold mt-4 md:mt-0 flex items-center gap-2">
+Wszystkie oferty <i class="fa-solid fa-arrow-right transform group-hover:translate-x-1 transition"></i>
+</a>
+</div>
+
+<div id="featured-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+<article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold" onclick="window.location.href='offer.html?id=1'">
+<div class="h-56 overflow-hidden relative">
+<img src="https://images.unsplash.com/photo-1603584173870-7b2310bf3361?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Audi RS6" class="w-full h-full object-cover transition duration-700 group-hover:scale-105 filter group-hover:brightness-110">
+<div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg">
+520 000 <span class="text-xs text-gold">PLN</span>
+</div>
+</div>
+<div class="p-6">
+<h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display">Audi RS6 Avant</h3>
+<p class="text-xs text-gray-500 uppercase tracking-wide mb-4">2021 | 600 KM | Benzyna</p>
+<div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 pt-4 border-t border-gray-100 dark:border-gray-700">
+<span class="flex items-center gap-2"><i class="fa-solid fa-gauge text-gold"></i> 45k km</span>
+<span class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-gold"></i> WWA</span>
+</div>
+</div>
+</article>
+
+<article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold" onclick="window.location.href='offer.html?id=2'">
+<div class="h-56 overflow-hidden relative">
+<img src="https://images.unsplash.com/photo-1555215695-3004980adade?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="BMW M4" class="w-full h-full object-cover transition duration-700 group-hover:scale-105 filter group-hover:brightness-110">
+<div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg">
+410 000 <span class="text-xs text-gold">PLN</span>
+</div>
+</div>
+<div class="p-6">
+<h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display">BMW M4 Comp.</h3>
+<p class="text-xs text-gray-500 uppercase tracking-wide mb-4">2020 | 510 KM | Benzyna</p>
+<div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 pt-4 border-t border-gray-100 dark:border-gray-700">
+<span class="flex items-center gap-2"><i class="fa-solid fa-gauge text-gold"></i> 32k km</span>
+<span class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-gold"></i> POZ</span>
+</div>
+</div>
+</article>
+
+<article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold" onclick="window.location.href='offer.html?id=3'">
+<div class="h-56 overflow-hidden relative">
+<span class="absolute top-0 left-0 bg-green-600 text-white text-xs font-bold px-3 py-1 uppercase z-10">EKO</span>
+<img src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Tesla" class="w-full h-full object-cover transition duration-700 group-hover:scale-105 filter group-hover:brightness-110">
+<div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg">
+189 000 <span class="text-xs text-gold">PLN</span>
+</div>
+</div>
+<div class="p-6">
+<h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display">Tesla Model 3</h3>
+<p class="text-xs text-gray-500 uppercase tracking-wide mb-4">2022 | AWD | Elektryk</p>
+<div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 pt-4 border-t border-gray-100 dark:border-gray-700">
+<span class="flex items-center gap-2"><i class="fa-solid fa-gauge text-gold"></i> 12k km</span>
+<span class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-gold"></i> WRO</span>
+</div>
+</div>
+</article>
+
+<article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold" onclick="window.location.href='offer.html?id=4'">
+<div class="h-56 overflow-hidden relative">
+<img src="https://images.unsplash.com/photo-1616422285623-13ff0162193c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Ford" class="w-full h-full object-cover transition duration-700 group-hover:scale-105 filter group-hover:brightness-110">
+<div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg">
+235 000 <span class="text-xs text-gold">PLN</span>
+</div>
+</div>
+<div class="p-6">
+<h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display">Ford Mustang GT</h3>
+<p class="text-xs text-gray-500 uppercase tracking-wide mb-4">2019 | V8 5.0 | Benzyna</p>
+<div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 pt-4 border-t border-gray-100 dark:border-gray-700">
+<span class="flex items-center gap-2"><i class="fa-solid fa-gauge text-gold"></i> 88k km</span>
+<span class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-gold"></i> KRK</span>
+</div>
+</div>
+</article>
+</div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-white dark:bg-[#111113] border-t border-gray-200 dark:border-gray-800 pt-16 pb-8">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+<div class="col-span-1 md:col-span-1">
+<span class="text-gold text-2xl tracking-tighter uppercase font-display">RK<span class="font-black text-2xl tracking-tighter uppercase font-display text-anthracite dark:text-white">Moto</span></span>
+<p class="text-gray-500 text-sm leading-relaxed">
+Łączymy pasję z technologią.
+</p>
+</div>
+<div>
+<h4 class="font-bold text-gray-900 dark:text-white mb-4 uppercase text-xs tracking-widest">Kupno</h4>
+<ul class="space-y-3 text-sm text-gray-500 dark:text-gray-400">
+<li><a href="#" class="hover:text-gold transition">Baza Pojazdów</a></li>
+<li><a href="#" class="hover:text-gold transition">Dealerzy</a></li>
+<li><a href="#" class="hover:text-gold transition">Finansowanie</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-gray-900 dark:text-white mb-4 uppercase text-xs tracking-widest">Sprzedaż</h4>
+<ul class="space-y-3 text-sm text-gray-500 dark:text-gray-400">
+<li><a href="#" class="hover:text-gold transition">Dodaj ogłoszenie</a></li>
+<li><a href="#" class="hover:text-gold transition">Cennik</a></li>
+<li><a href="#" class="hover:text-gold transition">Pomoc</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-bold text-gray-900 dark:text-white mb-4 uppercase text-xs tracking-widest">Kontakt</h4>
+<ul class="space-y-3 text-sm text-gray-500 dark:text-gray-400">
+<li class="flex items-center gap-2"><i class="fa-solid fa-phone text-gold"></i> +48 500 000 000</li>
+<li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-gold"></i> biuro@rkmoto.pl</li>
+</ul>
+</div>
+</div>
+<div class="border-t border-gray-200 dark:border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
+<p class="text-xs text-gray-400">© 2026 RK MOTO</p>
+<div class="flex space-x-6 mt-4 md:mt-0">
+<a href="#" class="text-gray-400 hover:text-gold transition"><i class="fa-brands fa-facebook-f"></i></a>
+<a href="#" class="text-gray-400 hover:text-gold transition"><i class="fa-brands fa-instagram"></i></a>
+<a href="#" class="text-gray-400 hover:text-gold transition"><i class="fa-brands fa-linkedin-in"></i></a>
+</div>
+</div>
+</div>
+</footer>
+
+<!-- AI CHAT WIDGET -->
+<div id="ai-chat-widget" class="fixed bottom-6 right-6 z-[100] flex flex-col items-end font-sans">
+<div id="chat-window" class="hidden w-80 sm:w-96 h-[500px] bg-white dark:bg-anthracite_light rounded-none shadow-2xl border border-gray-200 dark:border-gold/30 flex flex-col mb-4 overflow-hidden transition-all duration-300 transform origin-bottom-right scale-95 opacity-0">
+<div class="bg-anthracite p-4 text-white flex justify-between items-center border-b border-gold">
+<div class="flex items-center gap-3">
+<div class="bg-gold/20 p-2 rounded-sm border border-gold/50">
+<i class="fa-solid fa-robot text-gold"></i>
+</div>
+<div>
+<span class="font-bold block text-sm leading-tight tracking-wide">WIRTUALNY DORADCA</span>
+<span class="text-[10px] text-gray-400 uppercase tracking-widest flex items-center gap-1"><span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span> Online</span>
+</div>
+</div>
+<button id="close-chat" class="hover:text-gold transition text-white/80">
+<i class="fa-solid fa-times text-lg"></i>
+</button>
+</div>
+<div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-4 bg-paper dark:bg-[#1a1a1c] scroll-smooth">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 bg-anthracite border border-gold/30 flex items-center justify-center flex-shrink-0">
+<i class="fa-solid fa-robot text-gold text-xs"></i>
+</div>
+<div class="flex flex-col gap-1 max-w-[85%]">
+<div class="bg-white dark:bg-anthracite_light p-3 shadow-sm border-l-2 border-gold text-gray-800 dark:text-gray-200 text-sm">
+<p>Jestem Twoim wirtualnym doradcą. Jakiego modelu dzisiaj szukamy?</p>
+</div>
+<span class="text-[9px] text-gray-400 ml-1 uppercase">AI System</span>
+</div>
+</div>
+</div>
+<div class="p-3 bg-white dark:bg-anthracite_light border-t border-gray-200 dark:border-gray-700">
+<div class="relative flex items-center">
+<input type="text" id="chat-input" placeholder="Wpisz wiadomość..." class="w-full bg-gray-100 dark:bg-anthracite border border-transparent focus:border-gold rounded-none pl-4 pr-12 py-3 text-sm focus:ring-0 text-gray-900 dark:text-white placeholder-gray-500 transition-colors">
+<button id="send-msg" class="absolute right-2 bg-gold hover:bg-goldhover text-anthracite w-8 h-8 flex items-center justify-center transition-all disabled:opacity-50">
+<i class="fa-solid fa-arrow-right text-xs"></i>
+</button>
+</div>
+<div class="text-center mt-2">
+<p class="text-[9px] text-gray-400 uppercase tracking-wider">Powered by Gemini AI</p>
+</div>
+</div>
+</div>
+<button id="chat-toggle" class="group bg-gold hover:bg-goldhover text-anthracite w-14 h-14 shadow-lg shadow-gold/20 flex items-center justify-center text-2xl transition-all duration-300 hover:scale-105 z-50 rounded-sm">
+<i class="fa-solid fa-comment-alt group-hover:hidden transition-transform"></i>
+<i class="fa-solid fa-chevron-down hidden group-hover:block transition-transform"></i>
+</button>
+</div>
+
+<!-- LOGIC SCRIPT -->
+<script>
+
+// --- LOGIKA API ---
+// Dynamiczny wybór Marek i Modeli
+const brandSelect = document.getElementById('search-brand');
+const modelSelect = document.getElementById('search-model');
+
+if (brandSelect && modelSelect) {
+  fetch('/api/catalog/brands')
+    .then(res => res.json())
+    .then(brands => {
+      brandSelect.innerHTML = '<option>Wybierz markę</option>' + brands.map(b => `<option value="${b.brand}">${b.brand}</option>`).join('');
+    });
+
+  brandSelect.addEventListener('change', () => {
+    const brand = brandSelect.value;
+    if (brand === 'Wybierz markę') {
+      modelSelect.disabled = true;
+      modelSelect.innerHTML = '<option>Najpierw marka</option>';
+      return;
+    }
+    modelSelect.disabled = false;
+    fetch('/api/catalog/models?brand=' + encodeURIComponent(brand))
+      .then(res => res.json())
+      .then(models => {
+        modelSelect.innerHTML = '<option value="">Wszystkie</option>' + models.map(m => `<option value="${m.model}">${m.model}</option>`).join('');
+      });
+  });
+
+  document.getElementById('search-btn').addEventListener('click', () => {
+    const params = new URLSearchParams();
+    if (brandSelect.value && brandSelect.value !== 'Wybierz markę') params.append('brand', brandSelect.value);
+    if (modelSelect.value && modelSelect.value !== 'Wszystkie' && modelSelect.value !== 'Najpierw marka') params.append('model', modelSelect.value);
+    const pFrom = document.getElementById('search-priceFrom').value;
+    const pTo = document.getElementById('search-priceTo').value;
+    if (pFrom) params.append('priceFrom', pFrom);
+    if (pTo) params.append('priceTo', pTo);
+    const yr = document.getElementById('search-year').value;
+    if (yr && yr !== 'Dowolny') params.append('year', yr);
+    const bt = document.getElementById('search-body').value;
+    if (bt && bt !== 'Wszystkie') params.append('body_type', bt);
+    const cFrom = document.getElementById('search-capacityFrom').value;
+    const cTo = document.getElementById('search-capacityTo').value;
+    if (cFrom) params.append('capacityFrom', cFrom);
+    if (cTo) params.append('capacityTo', cTo);
+    
+    window.location.href = 'listings.html?' + params.toString();
+  });
+}
+
+// HERO CAROUSEL: Pobieranie z API
+async function loadHero() {
+  try {
+    const res = await fetch('/api/listings/hero');
+    if (!res.ok) return;
+    const items = await res.json();
+    if (items.length > 0) {
+      const track = document.getElementById('hero-carousel-track');
+      if (track) {
+        track.innerHTML = items.map(item => `
+          <div class="w-full h-full flex-shrink-0 relative">
+            <img src="${item.image_url}" class="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:scale-105 transition duration-700">
+            <div class="absolute inset-0 bg-gradient-to-t from-anthracite via-transparent to-transparent"></div>
+            <div class="absolute bottom-0 left-0 p-6 w-full">
+              <h3 class="text-white font-display font-bold text-2xl uppercase italic">${item.brand} ${item.model}</h3>
+              <div class="flex justify-between items-end mt-2">
+                <span class="text-gold font-bold text-xl">${item.price} PLN</span>
+                <span class="text-gray-400 text-xs uppercase tracking-wider">${item.year} | ${item.engine_capacity}cm³</span>
+              </div>
+            </div>
+          </div>`).join('');
+      }
+    }
+  } catch (e) {
+    console.error('Błąd ładowania hero:', e);
+  }
+}
+loadHero();
+
+// FEATURED CAROUSEL: Pobieranie z API
+async function loadFeatured() {
+  try {
+    const res = await fetch('/api/listings/featured');
+    if (!res.ok) return;
+    const items = await res.json();
+    if (items.length > 0) {
+      const grid = document.getElementById('featured-grid');
+      if (grid) {
+        grid.innerHTML = items.slice(0, 4).map(item => {
+          const isFeatured = item.featured_until && new Date(item.featured_until) > new Date();
+          return `
+          <article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold" onclick="window.location.href='offer.html?id=${item.id}'">
+            <div class="h-56 overflow-hidden relative">
+              ${isFeatured ? '<span class="absolute top-0 left-0 bg-gold text-anthracite text-xs font-bold px-3 py-1 uppercase z-10">Wyróżnione</span>' : ''}
+              <img src="${item.image_url}" alt="${item.brand}" class="w-full h-full object-cover transition duration-700 group-hover:scale-105 filter group-hover:brightness-110">
+              <div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg">
+                ${item.price} <span class="text-xs text-gold">PLN</span>
+              </div>
+            </div>
+            <div class="p-6">
+              <h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display">${item.brand} ${item.model}</h3>
+              <p class="text-xs text-gray-500 uppercase tracking-wide mb-4">${item.year} | ${item.engine_capacity}cm³ | ${item.body_type}</p>
+            </div>
+          </article>`;
+        }).join('');
+      }
+    }
+  } catch (e) {
+    console.error('Błąd ładowania featured:', e);
+  }
+}
+loadFeatured();
+
+// AI CHAT: Bezpieczny proxy endpoint
+// HERO CAROUSEL LOGIC
+(function() {
+  let currentSlide = 0;
+  const track = document.getElementById('hero-carousel-track');
+  const progress = document.getElementById('carousel-progress');
+  const prevBtn = document.getElementById('prev-slide-btn');
+  const nextBtn = document.getElementById('next-slide-btn');
+  const slideCount = 3;
+  const intervalTime = 15000; // 15 seconds
+  let autoSlideInterval;
+  
+  function updateSlide() {
+    track.style.transform = `translateX(-${currentSlide * 100}%)`;
+    resetInterval();
+  }
+  
+  function nextSlide() {
+    currentSlide = (currentSlide + 1) % slideCount;
+    updateSlide();
+  }
+  
+  function prevSlide() {
+    currentSlide = (currentSlide - 1 + slideCount) % slideCount;
+    updateSlide();
+  }
+  
+  function resetInterval() {
+    clearInterval(autoSlideInterval);
+    autoSlideInterval = setInterval(nextSlide, intervalTime);
+    // Reset progress bar animation
+    progress.style.transition = 'none';
+    progress.style.width = '0';
+    setTimeout(() => {
+      progress.style.transition = `width ${intervalTime}ms linear`;
+      progress.style.width = '100%';
+    }, 50);
+  }
+  
+  // Event listeners
+  prevBtn.addEventListener('click', prevSlide);
+  nextBtn.addEventListener('click', nextSlide);
+  
+  // --- THEME LOGIC ---
+  (function() {
+    const htmlEl = document.documentElement;
+    const tToggle = document.getElementById('theme-toggle');
+    const tToggleMobile = document.getElementById('theme-toggle-mobile');
+
+    function applyTheme(isDark) {
+      if (isDark) { 
+        htmlEl.classList.add('dark'); 
+        localStorage.setItem('theme', 'dark'); 
+      } else { 
+        htmlEl.classList.remove('dark'); 
+        localStorage.setItem('theme', 'light'); 
+      }
+    }
+
+    function toggleThemeLogic() {
+      applyTheme(!htmlEl.classList.contains('dark'));
+    }
+
+    const sTheme = localStorage.getItem('theme');
+    const sDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (sTheme === 'dark' || (!sTheme && sDark)) applyTheme(true);
+    else applyTheme(false);
+
+    if (tToggle) tToggle.addEventListener('click', toggleThemeLogic);
+    if (tToggleMobile) tToggleMobile.addEventListener('click', toggleThemeLogic);
+  })();
+
+  // --- FONT LOGIC ---
+  (function() {
+    const htmlEl = document.documentElement;
+    const fToggle = document.getElementById('font-toggle');
+    const fToggleMobile = document.getElementById('font-toggle-mobile');
+
+    function toggleFontLogic() {
+      htmlEl.classList.toggle('font-large');
+      localStorage.setItem('fontSize', htmlEl.classList.contains('font-large') ? 'large' : 'normal');
+    }
+
+    if (localStorage.getItem('fontSize') === 'large') htmlEl.classList.add('font-large');
+    fToggle?.addEventListener('click', toggleFontLogic);
+    fToggleMobile?.addEventListener('click', toggleFontLogic);
+  })();
+
+  // --- MOBILE MENU ---
+  (function() {
+    const mMenuBtn = document.getElementById('mobile-menu-btn');
+    const mMenu = document.getElementById('mobile-menu');
+    mMenuBtn?.addEventListener('click', () => mMenu?.classList.toggle('hidden'));
+  })();
+
+})();
+</script>
+</body>
+</html>

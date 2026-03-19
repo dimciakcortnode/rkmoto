@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RKMOTO - Baza Pojazdów</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        gold: '#DBAF0D', 
+        goldhover: '#b5900b',
+        anthracite: '#1C1C1E', 
+        anthracite_light: '#2C2C2E', 
+        paper: '#EDEDED', 
+        paper_card: '#FFFFFF',
+        paper_dark: '#C4C4C4',
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'], 
+        display: ['Oswald', 'sans-serif'], 
+      }
+    }
+  }
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Oswald:wght@700&display=swap');
+
+:root {
+  --anthracite: #1C1C1E;
+  --paper: #EDEDED;
+  --gold: #DBAF0D;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  transition: background-color 0.3s, color 0.3s;
+  background-color: var(--paper) !important; 
+  color: #111827 !important;
+  margin: 0;
+}
+
+html.dark body {
+  background-color: var(--anthracite) !important; 
+  color: #f3f4f6 !important;
+}
+
+h1, h2, h3 { font-family: 'Oswald', sans-serif; }
+
+html.font-large {
+  font-size: 115%;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #DBAF0D; }
+::-webkit-scrollbar-thumb:hover { background: #b5900b; }
+
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+}
+
+.loader-spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.4);
+}
+.dark .glass-panel {
+  background: rgba(44, 44, 46, 0.8); 
+  border: 1px solid rgba(219, 175, 13, 0.15); 
+}
+</style>
+
+<script>
+// VERCEL MOCK API
+const originalFetch = window.fetch;
+window.fetch = async function(url, options) {
+  if (typeof url === 'string' && url.startsWith('/api/')) {
+    console.log('Mocking request to:', url);
+    
+    if (url.includes('/api/catalog/brands')) {
+      return new Response(JSON.stringify([{brand: 'Audi'}, {brand: 'BMW'}, {brand: 'Mercedes-Benz'}, {brand: 'Porsche'}, {brand: 'Tesla'}, {brand: 'Ford'}]), {status: 200});
+    }
+    if (url.includes('/api/catalog/models')) {
+      return new Response(JSON.stringify([{model: 'M4'}, {model: 'RS6'}, {model: '911'}]), {status: 200});
+    }
+    if (url.includes('/api/listings/hero')) {
+      return new Response(JSON.stringify([
+        { brand: 'McLaren', model: '720S', price: 1250000, year: 2022, engine_capacity: 4000, image_url: 'https://images.unsplash.com/photo-1614200187524-dc411b872c0c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80' },
+        { brand: 'Bentley', model: 'Continental GT', price: 980000, year: 2023, engine_capacity: 6000, image_url: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80' }
+      ]), {status: 200});
+    }
+    if (url.includes('/api/listings/featured') || url.includes('/api/listings/search') || url.includes('/api/listings') || url.includes('/api/user/listings') || url.includes('/api/favorites')) {
+      return new Response(JSON.stringify([
+        { id: 1, brand: 'Audi', model: 'RS6 Avant', price: 520000, year: 2021, engine_capacity: 4000, body_type: 'Kombi', image_url: 'https://images.unsplash.com/photo-1603584173870-7b2310bf3361?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', featured_until: '2099-01-01T00:00:00Z', created_at: '2023-01-01T00:00:00Z', mileage: 45000, fuel_type: 'Benzyna', power: 600 },
+        { id: 2, brand: 'BMW', model: 'M4 Comp.', price: 410000, year: 2020, engine_capacity: 3000, body_type: 'Coupe', image_url: 'https://images.unsplash.com/photo-1555215695-3004980adade?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 32000, fuel_type: 'Benzyna', power: 510 },
+        { id: 3, brand: 'Tesla', model: 'Model 3', price: 189000, year: 2022, engine_capacity: 0, body_type: 'Sedan', image_url: 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 12000, fuel_type: 'Elektryczny', power: 450 },
+        { id: 4, brand: 'Ford', model: 'Mustang GT', price: 235000, year: 2019, engine_capacity: 5000, body_type: 'Coupe', image_url: 'https://images.unsplash.com/photo-1616422285623-13ff0162193c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80', created_at: '2023-01-01T00:00:00Z', mileage: 88000, fuel_type: 'Benzyna', power: 450 }
+      ]), {status: 200});
+    }
+    if (url.includes('/api/chat')) {
+      return new Response(JSON.stringify({ text: "Witaj! Jestem wirtualnym doradcą (wersja demonstracyjna). W czym mogę pomóc?" }), {status: 200});
+    }
+    
+    return new Response(JSON.stringify({ message: "Mock success" }), {status: 200});
+  }
+  return originalFetch(url, options);
+};
+localStorage.setItem('rk_token', 'mock_token_for_demo');
+</script>
+
+</head>
+<body class="bg-paper text-gray-900 dark:bg-anthracite dark:text-gray-100 flex flex-col min-h-screen selection:bg-gold selection:text-white">
+
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 bg-paper_card/90 dark:bg-anthracite/90 backdrop-blur-md border-b border-gray-300 dark:border-gray-800 transition-colors duration-300">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex justify-between h-20 items-center">
+<div class="flex items-center">
+<a href="index.html" class="flex items-center gap-3 group">
+<div class="w-10 h-10 bg-gold text-anthracite flex items-center justify-center rounded-sm transform group-hover:rotate-12 transition">
+<i class="fa-solid fa-crown text-xl"></i>
+</div>
+<div class="flex flex-col leading-none">
+<span class="text-gold text-2xl tracking-tighter uppercase font-display">RK<span class="font-black text-2xl tracking-tighter uppercase font-display text-anthracite dark:text-white">Moto</span></span>
+<span class="text-[10px] uppercase tracking-widest text-gray-500 dark:text-gray-400 font-sans">Strefa motoryzacji</span>
+</div>
+</a>
+</div>
+
+<div class="hidden md:flex items-center space-x-6">
+<a href="listings.html" class="text-gold border-b-2 border-gold pb-1 transition font-bold text-sm tracking-wide uppercase font-sans">
+LISTA OGŁOSZEŃ
+</a>
+<a href="dashboard.html" class="text-gray-600 dark:text-gray-300 hover:text-gold transition font-semibold text-sm tracking-wide uppercase font-sans">
+OBSERWOWANE <span class="text-gold text-xs ml-1" id="nav-fav-count">0</span>
+</a>
+<a href="login.html" id="nav-auth-link" class="text-gray-600 dark:text-gray-300 hover:text-gold transition font-semibold text-sm tracking-wide uppercase font-sans">
+LOGOWANIE
+</a>
+<a href="dashboard.html" class="bg-gold hover:bg-goldhover text-anthracite px-6 py-3 rounded-sm text-sm font-bold uppercase tracking-wider shadow-[0_0_15px_rgba(219,175,13,0.3)] transition transform hover:scale-105 font-sans">
+<i class="fa-solid fa-plus mr-2"></i> dodaj ogłoszenie
+</a>
+<div class="h-8 w-px bg-gray-300 dark:bg-gray-700 mx-2"></div>
+<div class="flex items-center gap-3">
+<button id="theme-toggle" aria-label="Przełącz motyw" class="w-10 h-10 border border-gray-300 dark:border-gray-700 rounded-sm flex items-center justify-center hover:border-gold dark:hover:border-gold transition text-gray-600 dark:text-gold">
+<i class="fa-solid fa-moon text-lg dark:hidden"></i>
+<i class="fa-solid fa-sun text-lg hidden dark:block"></i>
+</button>
+<button id="font-toggle" aria-label="Zmień rozmiar czcionki" class="w-10 h-10 border border-gray-300 dark:border-gray-700 rounded-sm flex items-center justify-center hover:border-gold dark:hover:border-gold transition font-serif font-bold text-lg">
+Aa
+</button>
+</div>
+</div>
+
+<div class="flex items-center md:hidden gap-4">
+<button id="theme-toggle-mobile" class="text-gray-600 dark:text-gold"><i class="fa-solid fa-moon text-xl dark:hidden"></i><i class="fa-solid fa-sun text-xl hidden dark:block"></i></button>
+<button id="font-toggle-mobile" class="text-gray-600 dark:text-gold font-bold text-lg">Aa</button>
+<button id="mobile-menu-btn" class="p-2 text-gray-800 dark:text-white">
+<i class="fa-solid fa-bars-staggered text-2xl"></i>
+</button>
+</div>
+</div>
+</div>
+
+<div id="mobile-menu" class="hidden md:hidden bg-paper dark:bg-anthracite border-t border-gray-200 dark:border-gray-800">
+<div class="p-4 space-y-3 font-sans">
+<a href="listings.html" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light font-bold uppercase text-sm">Lista ogłoszeń</a>
+<a href="dashboard.html" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light font-bold uppercase text-sm">Obserwowane</a>
+<a href="login.html" id="mobile-auth-link" class="block p-3 border-l-4 border-transparent hover:border-gold bg-gray-100 dark:bg-anthracite_light font-bold uppercase text-sm">Zaloguj się</a>
+<a href="dashboard.html" class="block p-3 bg-gold text-anthracite font-bold text-center mt-4 uppercase text-sm">DODAJ OGŁOSZENIE</a>
+</div>
+</div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="flex-grow max-w-[1800px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+
+<!-- SIDEBAR -->
+<aside class="w-full lg:w-80 flex-shrink-0">
+<div class="glass-panel p-6 rounded-sm shadow-sm border-t-4 border-gold sticky top-24">
+<div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-4 mb-6">
+<h3 class="font-display text-xl font-bold uppercase tracking-wide dark:text-white">Filtruj <span class="text-gold">Wyniki</span></h3>
+<button id="reset-filters" class="text-[10px] text-gray-500 hover:text-gold uppercase tracking-widest font-bold transition-colors">
+<i class="fa-solid fa-rotate-right mr-1"></i> Resetuj
+</button>
+</div>
+
+<form id="filter-form" class="space-y-5 font-sans">
+<div class="space-y-1">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Kategoria</label>
+<select id="filter-category" class="w-full bg-gray-200/80 dark:bg-anthracite border border-transparent focus:border-gold p-4 text-sm text-gray-900 dark:text-white outline-none transition-all">
+<option value="">Wszystkie kategorie</option>
+<option value="Osobowe">Osobowe</option>
+<option value="Dostawcze">Dostawcze</option>
+<option value="Motocykle">Motocykle</option>
+<option value="Ciężarowe">Ciężarowe</option>
+<option value="Rolnicze">Rolnicze</option>
+<option value="Elektryki">Elektryki</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Marka</label>
+<select id="filter-brand" class="w-full bg-gray-200/80 dark:bg-anthracite border border-transparent focus:border-gold p-4 text-sm text-gray-900 dark:text-white outline-none transition-all">
+<option value="">Wszystkie marki</option>
+</select>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Model</label>
+<select id="filter-model" class="w-full bg-gray-200/80 dark:bg-anthracite border border-transparent focus:border-gold p-4 text-sm text-gray-900 dark:text-white outline-none transition-all disabled:opacity-50" disabled>
+<option value="">Najpierw marka</option>
+</select>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Cena (PLN)</label>
+<div class="grid grid-cols-2 gap-2">
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-3 focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 font-bold">Od</span>
+<input type="number" id="filter-min-price" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-sm font-bold text-gray-900 dark:text-white">
+</div>
+<div class="flex items-center bg-gray-200/80 dark:bg-anthracite p-3 focus-within:ring-1 focus-within:ring-gold transition-all">
+<span class="text-[10px] text-gray-500 mr-2 font-bold">Do</span>
+<input type="number" id="filter-max-price" class="bg-transparent border-0 w-full focus:ring-0 outline-none p-0 text-sm font-bold text-gray-900 dark:text-white">
+</div>
+</div>
+</div>
+
+<div class="space-y-1">
+<label class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-widest">Rok produkcji (od)</label>
+<input type="number" id="filter-year" placeholder="np. 2020" class="w-full bg-gray-200/80 dark:bg-anthracite border border-transparent focus:border-gold p-4 text-sm text-gray-900 dark:text-white outline-none font-bold">
+</div>
+
+<button type="submit" class="w-full bg-anthracite dark:bg-gold text-white dark:text-anthracite font-black py-4 uppercase tracking-widest transition shadow-lg mt-6 text-sm hover:bg-gray-800 dark:hover:bg-goldhover">
+ZASTOSUJ FILTRY
+</button>
+</form>
+</div>
+</aside>
+
+<!-- WYNIKI -->
+<main class="flex-grow">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+<h2 class="text-4xl font-black text-gray-900 dark:text-white uppercase tracking-tighter font-display">
+Baza <span class="text-gold">Pojazdów</span>
+</h2>
+<p class="text-xs font-bold text-gray-500 uppercase tracking-widest bg-white dark:bg-anthracite_light px-4 py-3 border border-gray-200 dark:border-gray-700 shadow-sm">
+Wyników: <span id="results-count" class="text-gold ml-1">0</span>
+</p>
+</div>
+
+<div id="listings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 transition-opacity duration-300">
+<div class="col-span-full text-center py-20">
+<i class="fa-solid fa-circle-notch loader-spin text-4xl text-gold mb-4"></i>
+<p class="text-xs text-gray-500 uppercase tracking-widest font-bold">Łączenie z bazą RKMOTO...</p>
+</div>
+</div>
+</main>
+</div>
+
+<!-- FOOTER -->
+<footer class="bg-white dark:bg-[#111113] border-t border-gray-200 dark:border-gray-800 pt-16 pb-8 mt-12">
+<div class="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+<div class="col-span-1 md:col-span-1">
+<span class="text-gold text-2xl tracking-tighter uppercase font-display">RK<span class="font-black text-2xl tracking-tighter uppercase font-display text-anthracite dark:text-white">Moto</span></span>
+<p class="text-gray-500 text-sm leading-relaxed font-sans">Łączymy pasję z technologią.</p>
+</div>
+<div>
+<h4 class="font-bold text-gray-900 dark:text-white mb-4 uppercase text-xs tracking-widest font-sans">Kontakt</h4>
+<ul class="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-sans">
+<li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-gold"></i> biuro@rkmoto.pl</li>
+</ul>
+</div>
+</div>
+<div class="border-t border-gray-200 dark:border-gray-800 pt-8 flex justify-between items-center">
+<p class="text-[10px] text-gray-400 uppercase tracking-widest font-sans">© 2026 RKMOTO - Czysty Kod. Czysta Moc.</p>
+</div>
+</div>
+</footer>
+
+<script>
+const brandSelect = document.getElementById('filter-brand');
+const modelSelect = document.getElementById('filter-model');
+
+async function initCatalog() {
+  try {
+    const res = await fetch('/api/catalog/brands');
+    const brands = await res.json();
+    brandSelect.innerHTML = '<option value="">Wszystkie marki</option>';
+    brands.forEach(b => {
+      const opt = document.createElement('option');
+      opt.value = b.brand;
+      opt.textContent = b.brand;
+      brandSelect.appendChild(opt);
+    });
+  } catch (err) { console.error(err); }
+}
+
+brandSelect.addEventListener('change', async () => {
+  const brand = brandSelect.value;
+  if (!brand) {
+    modelSelect.disabled = true;
+    modelSelect.innerHTML = '<option value="">Najpierw marka</option>';
+    return;
+  }
+  modelSelect.disabled = false;
+  modelSelect.innerHTML = '<option value="">Ładowanie...</option>';
+  try {
+    const res = await fetch(`/api/catalog/models?brand=${encodeURIComponent(brand)}`);
+    const models = await res.json();
+    modelSelect.innerHTML = '<option value="">Wszystkie modele</option>';
+    models.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.model;
+      opt.textContent = m.model;
+      modelSelect.appendChild(opt);
+    });
+  } catch (err) { modelSelect.innerHTML = '<option value="">Błąd ładowania</option>'; }
+});
+
+async function loadListings() {
+  const container = document.getElementById('listings-grid');
+  const countEl = document.getElementById('results-count');
+  const urlParams = new URLSearchParams(window.location.search);
+  try {
+    const res = await fetch('/api/listings/search?' + urlParams.toString());
+    let data = await res.json();
+    countEl.innerText = data.length;
+    if (data.length === 0) {
+      container.innerHTML = '<div class="col-span-full text-center py-20"><p class="text-sm text-gray-500 uppercase tracking-widest font-black">Brak maszyn.</p></div>';
+      return;
+    }
+    container.innerHTML = data.map(car => `
+      <article class="bg-paper_card dark:bg-anthracite_light hover-lift group cursor-pointer shadow-sm hover:shadow-2xl transition-all duration-300 relative border-b-4 border-transparent hover:border-gold flex flex-col h-full overflow-hidden" onclick="window.location.href='offer.html?id=${car.id}'">
+        <div class="h-56 overflow-hidden relative flex-shrink-0">
+          <img src="${car.image_url}" class="w-full h-full object-cover transition duration-700 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80'">
+          <div class="absolute bottom-0 right-0 bg-anthracite text-white px-4 py-2 font-bold text-lg font-display">
+            ${Number(car.price).toLocaleString('pl-PL')} <span class="text-[10px] text-gold uppercase">PLN</span>
+          </div>
+        </div>
+        <div class="p-6 flex flex-col flex-grow">
+          <h3 class="font-bold text-xl text-gray-900 dark:text-white mb-1 group-hover:text-gold transition font-display uppercase tracking-tight">${car.brand} ${car.model}</h3>
+          <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-4 flex-grow">${car.year} • ${car.engine_capacity || '---'} CM³</p>
+          <div class="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700 mt-auto">
+            <span class="text-[9px] font-black uppercase tracking-widest text-gray-500"><i class="fa-solid fa-shield-check text-gold"></i> Sprawdzony</span>
+            <button class="text-gray-400 hover:text-gold transition" onclick="toggleFavorite(event, ${car.id})"><i class="fa-solid fa-heart"></i></button>
+          </div>
+        </div>
+      </article>
+    `).join('');
+  } catch (err) { container.innerHTML = '<div class="col-span-full text-red-500 text-center py-20 font-bold">Błąd połączenia.</div>'; }
+}
+
+document.getElementById('filter-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const params = new URLSearchParams();
+  if (brandSelect.value) params.set('brand', brandSelect.value);
+  if (modelSelect.value) params.set('model', modelSelect.value);
+  if (document.getElementById('filter-min-price').value) params.set('priceFrom', document.getElementById('filter-min-price').value);
+  if (document.getElementById('filter-max-price').value) params.set('priceTo', document.getElementById('filter-max-price').value);
+  if (document.getElementById('filter-year').value) params.set('year', document.getElementById('filter-year').value);
+  window.history.replaceState({}, '', `${window.location.pathname}?${params}`);
+  loadListings();
+});
+
+document.getElementById('reset-filters').addEventListener('click', () => { window.location.href = 'listings.html'; });
+
+async function toggleFavorite(event, listingId) {
+  event.stopPropagation();
+  const btn = event.currentTarget;
+  const token = localStorage.getItem('rk_token');
+  if (!token) return;
+  try {
+    const method = btn.innerHTML.includes('text-gold') ? 'DELETE' : 'POST';
+    const res = await fetch(`/api/favorites${method === 'DELETE' ? '/' + listingId : ''}`, {
+      method,
+      headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: method === 'POST' ? JSON.stringify({ listing_id: listingId }) : null
+    });
+    if (res.ok) {
+      btn.innerHTML = method === 'DELETE' ? '<i class="fa-solid fa-heart text-gray-400"></i>' : '<i class="fa-solid fa-heart text-gold"></i>';
+    }
+  } catch(e) { console.error(e); }
+}
+
+// THEME LOGIC
+(function() {
+  const htmlEl = document.documentElement;
+  const themeToggle = document.getElementById('theme-toggle');
+  const themeToggleMobile = document.getElementById('theme-toggle-mobile');
+  function applyTheme(isDark) {
+    if (isDark) { htmlEl.classList.add('dark'); localStorage.setItem('theme', 'dark'); } 
+    else { htmlEl.classList.remove('dark'); localStorage.setItem('theme', 'light'); }
+  }
+  const sTheme = localStorage.getItem('theme');
+  const sDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (sTheme === 'dark' || (!sTheme && sDark)) applyTheme(true);
+  else applyTheme(false);
+  if (themeToggle) themeToggle.addEventListener('click', () => applyTheme(!htmlEl.classList.contains('dark')));
+  if (themeToggleMobile) themeToggleMobile.addEventListener('click', () => applyTheme(!htmlEl.classList.contains('dark')));
+})();
+
+// FONT LOGIC
+(function() {
+  const htmlEl = document.documentElement;
+  const fToggle = document.getElementById('font-toggle');
+  const fToggleMobile = document.getElementById('font-toggle-mobile');
+  function toggleFont() {
+    htmlEl.classList.toggle('font-large');
+    localStorage.setItem('fontSize', htmlEl.classList.contains('font-large') ? 'large' : 'normal');
+  }
+  if (localStorage.getItem('fontSize') === 'large') htmlEl.classList.add('font-large');
+  if (fToggle) fToggle.addEventListener('click', toggleFont);
+  if (fToggleMobile) fToggleMobile.addEventListener('click', toggleFont);
+})();
+
+// MOBILE MENU
+(function() {
+  const mBtn = document.getElementById('mobile-menu-btn');
+  const mMenu = document.getElementById('mobile-menu');
+  if (mBtn) mBtn.addEventListener('click', () => mMenu?.classList.toggle('hidden'));
+})();
+
+// AUTH UI
+(function() {
+  const token = localStorage.getItem('rk_token');
+  if (token) {
+    const aLink = document.getElementById('nav-auth-link');
+    const mLink = document.getElementById('mobile-auth-link');
+    if (aLink) { aLink.innerText = 'WYLOGUJ'; aLink.href = 'index.html'; aLink.onclick = () => localStorage.removeItem('rk_token'); }
+    if (mLink) { mLink.innerText = 'WYLOGUJ'; mLink.href = 'index.html'; mLink.onclick = () => localStorage.removeItem('rk_token'); }
+  }
+})();
+
+window.onload = () => { initCatalog(); loadListings(); };
+</script>
+</body>
+</html>
